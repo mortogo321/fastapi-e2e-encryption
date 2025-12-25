@@ -33,58 +33,75 @@ We need to rotate our Data Encryption Keys (DEK) annually for compliance. Howeve
 
 ### Database Schema with Key Versioning
 
+> See `api/src/database/models.py` for the actual SQLAlchemy model.
+
+```python
+# api/src/database/models.py
+class NationalIdRecord(Base):
+    __tablename__ = "national_id_records"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid4())
+    )
+
+    # Encrypted data (randomized encryption)
+    encrypted_data: Mapped[str] = mapped_column(Text, nullable=False)
+    encryption_iv: Mapped[str] = mapped_column(String(32), nullable=False)
+    encryption_key: Mapped[str] = mapped_column(Text, nullable=False)
+
+    # Blind index for searching (HMAC-SHA256)
+    blind_index: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+
+    # KEY VERSIONING - Critical for rotation
+    key_version: Mapped[str] = mapped_column(String(16), nullable=False, default="v1")
+
+    created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow)
+```
+
 ```sql
-CREATE TABLE national_id_records (
-    id UUID PRIMARY KEY,
-
-    -- Encrypted data (randomized encryption)
-    encrypted_data TEXT NOT NULL,
-    encryption_iv VARCHAR(32) NOT NULL,
-    encryption_key TEXT NOT NULL,  -- DEK encrypted with KEK
-
-    -- Blind index for searching
-    blind_index VARCHAR(64) NOT NULL,
-
-    -- KEY VERSIONING - Critical for rotation
-    key_version VARCHAR(16) NOT NULL DEFAULT 'v1',
-
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
-);
-
 -- Index for efficient key version queries during migration
 CREATE INDEX idx_key_version ON national_id_records(key_version);
 ```
 
 ### Key Management Implementation
 
+> See `api/src/crypto/key_manager.py` for the actual implementation.
+
 ```python
+# api/src/crypto/key_manager.py
 class KeyManager:
     """Manages multiple key versions for zero-downtime rotation."""
 
-    def __init__(self):
-        self._keys: Dict[str, KeyPair] = {}
+    def __init__(self) -> None:
+        self._keys: dict[str, VersionedKey] = {}
         self._current_version: str = "v1"
 
-    def add_key(self, version: str, private_key: bytes, public_key: bytes):
+    def add_key(
+        self,
+        version: str,
+        private_key_pem: str,
+        public_key_pem: str,
+    ) -> None:
         """Register a key pair with its version."""
-        self._keys[version] = KeyPair(private_key, public_key, version)
+        private_key = serialization.load_pem_private_key(
+            private_key_pem.encode(), password=None
+        )
+        public_key = serialization.load_pem_public_key(public_key_pem.encode())
+        self._keys[version] = VersionedKey(
+            version=version, private_key=private_key, public_key=public_key
+        )
 
-    def get_key_for_decryption(self, version: str) -> KeyPair:
-        """Get the specific key version for decrypting old records."""
+    def get_private_key(self, version: str) -> rsa.RSAPrivateKey:
+        """Get private key for a specific version (for decryption)."""
         if version not in self._keys:
-            raise KeyNotFoundError(f"Key version {version} not available")
-        return self._keys[version]
+            raise KeyError(f"Key version '{version}' not found")
+        return self._keys[version].private_key
 
-    def get_current_key(self) -> KeyPair:
-        """Get the current key for new encryptions."""
-        return self._keys[self._current_version]
-
-    def rotate_to(self, new_version: str):
-        """Switch new encryptions to use the new key version."""
-        if new_version not in self._keys:
-            raise KeyNotFoundError(f"Key version {new_version} not registered")
-        self._current_version = new_version
+    def set_current_version(self, version: str) -> None:
+        """Switch new encryptions to use a new key version."""
+        if version not in self._keys:
+            raise KeyError(f"Key version '{version}' not found")
+        self._current_version = version
 ```
 
 ### Zero-Downtime Migration Strategy

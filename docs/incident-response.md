@@ -171,28 +171,28 @@ def setup_secure_logging():
 
 ### 2. Static Analysis in CI/CD
 
+> Current CI uses Ruff and MyPy. Add security scanning as shown below.
+
 ```yaml
-# .gitlab-ci.yml addition
+# .gitlab-ci.yml - Add to lint stage
 security:scan:
-  stage: test
-  image: python:3.12
+  stage: lint
+  image: python:3.12-slim
+  before_script:
+    - cd api
+    - pip install --no-cache-dir bandit semgrep
   script:
     # Custom scanner for PII logging
     - |
-      grep -rn "logger\.\(info\|debug\|warning\|error\)" api/src/ | \
+      grep -rn "logger\.\(info\|debug\|warning\|error\)" src/ | \
       grep -E "(national_id|ssn|email|password|secret)" && \
       echo "ERROR: Potential PII logging detected!" && exit 1 || true
 
     # Bandit security scanner
-    - pip install bandit
-    - bandit -r api/src/ -ll
+    - bandit -r src/ -ll
 
     # Semgrep for custom rules
-    - pip install semgrep
-    - semgrep --config=p/python --config=.semgrep/pii-rules.yml api/src/
-  rules:
-    - changes:
-        - api/**/*
+    - semgrep --config=p/python --config=../.semgrep/pii-rules.yml src/
 ```
 
 ### 3. Custom Semgrep Rules for PII Detection
@@ -217,7 +217,7 @@ rules:
 ### 4. Runtime Protection with Sensitive Data Types
 
 ```python
-# src/types/sensitive.py
+# api/src/types/sensitive.py
 from dataclasses import dataclass
 
 @dataclass
@@ -245,6 +245,12 @@ class NationalId(SensitiveString):
 national_id = NationalId("1234567890123")
 logger.info(f"Processing: {national_id}")  # Safe!
 ```
+
+> Note: Current implementation uses Pydantic validation in `api/src/schemas.py`:
+> ```python
+> def validate_thai_national_id(value: str) -> str:
+>     """Validate Thai National ID (13 digits with checksum)."""
+> ```
 
 ### 5. Pre-commit Hooks
 
