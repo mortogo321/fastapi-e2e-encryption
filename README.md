@@ -87,13 +87,21 @@ cd web && bun test
 ## CI/CD Pipeline
 
 ```
-lint:api / lint:web  →  test:api / test:web  →  build  →  deploy
+lint  →  test  →  build  →  deploy
 ```
 
-- **Lint**: Ruff, MyPy (API) / Biome, TypeScript (Web)
-- **Test**: Pytest (API) / Bun test (Web)
-- **Build**: Multi-stage Docker images
-- **Deploy**: SSH to staging/production
+| Stage | Jobs | Trigger |
+|-------|------|---------|
+| **lint** | `lint:api`, `lint:web` | On file changes (`api/**/*`, `web/**/*`) |
+| **test** | `test:api`, `test:web` | On file changes (`api/**/*`, `web/**/*`) |
+| **build** | `build:api`, `build:web` | `main` branch only |
+| **deploy** | `deploy:staging` | `dev` branch (manual) |
+| | `deploy:production` | `main` branch (manual) |
+
+### Tools
+
+- **API**: Ruff (lint/format), MyPy (types), Pytest (tests)
+- **Web**: Biome (lint/format), TypeScript, Bun test
 
 ## Environment Variables
 
