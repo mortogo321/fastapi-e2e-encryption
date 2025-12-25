@@ -98,9 +98,7 @@ build:api:
     - docker push $API_IMAGE:$CI_COMMIT_SHA
     - docker push $API_IMAGE:latest
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes:
-        - api/**/*
+    - if: $CI_COMMIT_BRANCH == "main"
 
 build:web:
   extends: .docker-build
@@ -109,9 +107,7 @@ build:web:
     - docker push $WEB_IMAGE:$CI_COMMIT_SHA
     - docker push $WEB_IMAGE:latest
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes:
-        - web/**/*
+    - if: $CI_COMMIT_BRANCH == "main"
 
 # ============================================
 # Deploy Stage
@@ -142,7 +138,7 @@ deploy:staging:
     url: https://staging.uppass.example.com
   rules:
     - if: $CI_COMMIT_BRANCH == "dev"
-  when: manual
+      when: manual
 
 deploy:production:
   extends: .ssh-deploy
@@ -159,4 +155,4 @@ deploy:production:
     url: https://uppass.example.com
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
-  when: manual
+      when: manual
