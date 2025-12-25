@@ -1,5 +1,6 @@
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,10 +20,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Shutdown
 
 
-def custom_openapi(app: FastAPI):
+def custom_openapi(app: FastAPI) -> Callable[[], dict[str, Any]]:
     """Custom OpenAPI schema with additional info."""
 
-    def openapi():
+    def openapi() -> dict[str, Any]:
         if app.openapi_schema:
             return app.openapi_schema
 
@@ -87,7 +88,7 @@ def create_app() -> FastAPI:
     )
 
     # Custom OpenAPI
-    app.openapi = custom_openapi(app)
+    app.openapi = custom_openapi(app)  # type: ignore[method-assign]
 
     # CORS
     app.add_middleware(

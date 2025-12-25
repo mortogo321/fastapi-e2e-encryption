@@ -17,7 +17,7 @@ def encrypt_for_storage(
         Tuple of (encrypted_data_b64, iv_b64, key_b64)
     """
     if key is None:
-        key = AESGCM.generate_key(bit_length=256)
+        key = AESGCM.generate_key(256)
 
     iv = os.urandom(12)  # 96-bit IV for GCM
     aesgcm = AESGCM(key)
