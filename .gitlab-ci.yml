@@ -1,0 +1,164 @@
+stages:
+  - lint
+  - test
+  - build
+  - deploy
+
+variables:
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: "/certs"
+  API_IMAGE: $CI_REGISTRY_IMAGE/api
+  WEB_IMAGE: $CI_REGISTRY_IMAGE/web
+
+# ============================================
+# Lint Stage (Code Quality)
+# ============================================
+lint:api:
+  stage: lint
+  image: python:3.12-slim
+  before_script:
+    - cd api
+    - pip install --no-cache-dir ruff mypy
+    - pip install --no-cache-dir -r requirements.txt
+  script:
+    - echo "Running Ruff linter..."
+    - ruff check src/
+    - echo "Running Ruff formatter check..."
+    - ruff format --check src/
+    - echo "Running MyPy type checker..."
+    - mypy src/ --ignore-missing-imports
+  rules:
+    - changes:
+        - api/**/*
+
+lint:web:
+  stage: lint
+  image: oven/bun:1
+  before_script:
+    - cd web
+    - bun install
+  script:
+    - echo "Running TypeScript type checker..."
+    - bun run typecheck
+    - echo "Running Biome linter and formatter..."
+    - bun run check
+  rules:
+    - changes:
+        - web/**/*
+
+# ============================================
+# Test Stage
+# ============================================
+test:api:
+  stage: test
+  image: python:3.12-slim
+  needs:
+    - job: lint:api
+      optional: true
+  before_script:
+    - cd api
+    - pip install --no-cache-dir -r requirements.txt
+    - pip install pytest pytest-asyncio httpx
+  script:
+    - pytest tests/ -v --tb=short
+  rules:
+    - changes:
+        - api/**/*
+
+test:web:
+  stage: test
+  image: oven/bun:1
+  needs:
+    - job: lint:web
+      optional: true
+  before_script:
+    - cd web
+    - bun install
+  script:
+    - bun test
+  rules:
+    - changes:
+        - web/**/*
+
+# ============================================
+# Build Stage
+# ============================================
+.docker-build:
+  stage: build
+  image: docker:24
+  services:
+    - docker:24-dind
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+
+build:api:
+  extends: .docker-build
+  script:
+    - docker build -t $API_IMAGE:$CI_COMMIT_SHA -t $API_IMAGE:latest ./api
+    - docker push $API_IMAGE:$CI_COMMIT_SHA
+    - docker push $API_IMAGE:latest
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - api/**/*
+
+build:web:
+  extends: .docker-build
+  script:
+    - docker build -t $WEB_IMAGE:$CI_COMMIT_SHA -t $WEB_IMAGE:latest ./web
+    - docker push $WEB_IMAGE:$CI_COMMIT_SHA
+    - docker push $WEB_IMAGE:latest
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - web/**/*
+
+# ============================================
+# Deploy Stage
+# ============================================
+.ssh-deploy:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $EC2_HOST >> ~/.ssh/known_hosts
+
+deploy:staging:
+  extends: .ssh-deploy
+  script:
+    - echo "Deploying to staging EC2 instance..."
+    - echo "EC2_HOST=$EC2_HOST"
+    - echo "EC2_USER=$EC2_USER"
+    - echo "API_IMAGE=$API_IMAGE:$CI_COMMIT_SHA"
+    - echo "WEB_IMAGE=$WEB_IMAGE:$CI_COMMIT_SHA"
+    # TODO: Uncomment when EC2 is ready
+    # - ssh $EC2_USER@$EC2_HOST "cd /opt/uppass && docker compose -f docker/compose.production.yml pull && docker compose -f docker/compose.production.yml up -d"
+  environment:
+    name: staging
+    url: https://staging.uppass.example.com
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  when: manual
+
+deploy:production:
+  extends: .ssh-deploy
+  script:
+    - echo "Deploying to production EC2 instance..."
+    - echo "EC2_HOST=$EC2_HOST_PROD"
+    - echo "EC2_USER=$EC2_USER_PROD"
+    - echo "API_IMAGE=$API_IMAGE:$CI_COMMIT_SHA"
+    - echo "WEB_IMAGE=$WEB_IMAGE:$CI_COMMIT_SHA"
+    # TODO: Uncomment when EC2 is ready
+    # - ssh $EC2_USER_PROD@$EC2_HOST_PROD "cd /opt/uppass && docker compose -f docker/compose.production.yml pull && docker compose -f docker/compose.production.yml up -d"
+  environment:
+    name: production
+    url: https://uppass.example.com
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  when: manual
+  needs:
+    - deploy:staging
