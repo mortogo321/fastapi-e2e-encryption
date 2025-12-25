@@ -9,8 +9,6 @@ variables:
   DOCKER_TLS_CERTDIR: "/certs"
   API_IMAGE: $CI_REGISTRY_IMAGE/api
   WEB_IMAGE: $CI_REGISTRY_IMAGE/web
-  CI_PRODUCTION_BRANCH: ${CI_PRODUCTION_BRANCH:-main}
-  CI_STAGING_BRANCH: ${CI_STAGING_BRANCH:-dev}
 
 # ============================================
 # Lint Stage (Code Quality)
@@ -143,7 +141,7 @@ deploy:staging:
     name: staging
     url: https://staging.uppass.example.com
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_STAGING_BRANCH
+    - if: $CI_COMMIT_BRANCH == "dev"
   when: manual
 
 deploy:production:
@@ -160,5 +158,5 @@ deploy:production:
     name: production
     url: https://uppass.example.com
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_PRODUCTION_BRANCH
+    - if: $CI_COMMIT_BRANCH == "main"
   when: manual
