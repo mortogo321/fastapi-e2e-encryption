@@ -403,7 +403,7 @@ app.get("/", (c) => {
         </div>
       </div>
 
-      <button id="submitBtn" onclick="submitData()">
+      <button id="submitBtn" onclick="submitData()" disabled>
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
         </svg>
@@ -436,7 +436,7 @@ app.get("/", (c) => {
         </div>
       </div>
 
-      <button class="secondary" onclick="searchData()">
+      <button id="searchBtn" class="secondary" onclick="searchData()" disabled>
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
         </svg>
@@ -619,9 +619,11 @@ app.get("/", (c) => {
         });
 
         const data = await res.json();
+        const isUpdate = data.message.includes("updated");
         resultDiv.className = "result success show";
-        resultDiv.innerHTML = '<div class="result-header">✅ Securely Stored</div>' +
-          'Record ID: ' + data.id + '\\n\\n' +
+        resultDiv.innerHTML = '<div class="result-header">' + (isUpdate ? '✅ Securely Updated' : '✅ Securely Stored') + '</div>' +
+          'Record ID: ' + data.id + '\\n' +
+          data.message + '\\n\\n' +
           'Encrypted payload transmitted:\\n' +
           JSON.stringify(encrypted, null, 2);
         input.value = "";
@@ -673,6 +675,14 @@ app.get("/", (c) => {
         resultDiv.innerHTML = '<div class="result-header">❌ Error</div>' + e.message;
       }
     };
+
+    // Enable/disable buttons based on valid National ID
+    document.getElementById("nationalId").addEventListener("input", function(e) {
+      document.getElementById("submitBtn").disabled = !validateNationalId(e.target.value).valid;
+    });
+    document.getElementById("searchId").addEventListener("input", function(e) {
+      document.getElementById("searchBtn").disabled = !validateNationalId(e.target.value).valid;
+    });
 
     init();
   </script>

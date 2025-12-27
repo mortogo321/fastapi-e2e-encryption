@@ -112,6 +112,48 @@ build:web:
 # ============================================
 # Deploy Stage
 # ============================================
+
+# Vercel deployment for Web frontend
+deploy:web:preview:
+  stage: deploy
+  image: node:20-alpine
+  needs:
+    - job: test:web
+      optional: true
+  before_script:
+    - npm install -g vercel
+  script:
+    - cd web
+    - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN
+    - vercel build --token=$VERCEL_TOKEN
+    - vercel deploy --prebuilt --token=$VERCEL_TOKEN
+  environment:
+    name: preview/$CI_COMMIT_REF_SLUG
+    url: https://$CI_PROJECT_NAME-$CI_COMMIT_REF_SLUG.vercel.app
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "dev"
+
+deploy:web:production:
+  stage: deploy
+  image: node:20-alpine
+  needs:
+    - job: test:web
+      optional: true
+  before_script:
+    - npm install -g vercel
+  script:
+    - cd web
+    - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
+    - vercel build --prod --token=$VERCEL_TOKEN
+    - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+  environment:
+    name: production
+    url: https://$VERCEL_PROJECT_NAME.vercel.app
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# EC2 deployment for API backend
 .ssh-deploy:
   stage: deploy
   image: alpine:latest
@@ -123,36 +165,40 @@ build:web:
     - chmod 700 ~/.ssh
     - ssh-keyscan -H $EC2_HOST >> ~/.ssh/known_hosts
 
-deploy:staging:
+deploy:api:staging:
   extends: .ssh-deploy
+  needs:
+    - job: build:api
+      optional: true
   script:
-    - echo "Deploying to staging EC2 instance..."
+    - echo "Deploying API to staging EC2 instance..."
     - echo "EC2_HOST=$EC2_HOST"
     - echo "EC2_USER=$EC2_USER"
     - echo "API_IMAGE=$API_IMAGE:$CI_COMMIT_SHA"
-    - echo "WEB_IMAGE=$WEB_IMAGE:$CI_COMMIT_SHA"
     # TODO: Uncomment when EC2 is ready
     # - ssh $EC2_USER@$EC2_HOST "cd /opt/uppass && docker compose -f docker/compose.production.yml pull && docker compose -f docker/compose.production.yml up -d"
   environment:
     name: staging
-    url: https://staging.uppass.example.com
+    url: https://api-staging.uppass.example.com
   rules:
     - if: $CI_COMMIT_BRANCH == "dev"
       when: manual
 
-deploy:production:
+deploy:api:production:
   extends: .ssh-deploy
+  needs:
+    - job: build:api
+      optional: true
   script:
-    - echo "Deploying to production EC2 instance..."
+    - echo "Deploying API to production EC2 instance..."
     - echo "EC2_HOST=$EC2_HOST_PROD"
     - echo "EC2_USER=$EC2_USER_PROD"
     - echo "API_IMAGE=$API_IMAGE:$CI_COMMIT_SHA"
-    - echo "WEB_IMAGE=$WEB_IMAGE:$CI_COMMIT_SHA"
     # TODO: Uncomment when EC2 is ready
     # - ssh $EC2_USER_PROD@$EC2_HOST_PROD "cd /opt/uppass && docker compose -f docker/compose.production.yml pull && docker compose -f docker/compose.production.yml up -d"
   environment:
     name: production
-    url: https://uppass.example.com
+    url: https://api.uppass.example.com
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
       when: manual

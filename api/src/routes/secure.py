@@ -122,19 +122,34 @@ async def submit_encrypted_data(
         hmac_key = b"dev-hmac-key-change-in-prod"
     blind_index = compute_blind_index(national_id, hmac_key)
 
-    # Store in database
-    record = NationalIdRecord(
-        encrypted_data=encrypted_data,
-        encryption_iv=encryption_iv,
-        encryption_key=encryption_key,
-        blind_index=blind_index,
-        key_version=key_manager.current_version,
+    # Upsert: update if exists, insert if not
+    existing = await db.execute(
+        select(NationalIdRecord).where(NationalIdRecord.blind_index == blind_index)
     )
+    record = existing.scalars().first()
 
-    db.add(record)
+    if record:
+        # Update existing record with new encryption
+        record.encrypted_data = encrypted_data
+        record.encryption_iv = encryption_iv
+        record.encryption_key = encryption_key
+        record.key_version = key_manager.current_version
+        message = "National ID updated securely"
+    else:
+        # Insert new record
+        record = NationalIdRecord(
+            encrypted_data=encrypted_data,
+            encryption_iv=encryption_iv,
+            encryption_key=encryption_key,
+            blind_index=blind_index,
+            key_version=key_manager.current_version,
+        )
+        db.add(record)
+        message = "National ID stored securely"
+
     await db.flush()
 
-    return SubmitResponse(id=record.id, message="National ID stored securely")
+    return SubmitResponse(id=record.id, message=message)
 
 
 @router.post("/search", response_model=SearchResponse)
@@ -158,11 +173,11 @@ async def search_national_id(
         hmac_key = b"dev-hmac-key-change-in-prod"
     search_index = compute_blind_index(request.national_id, hmac_key)
 
-    # Search by blind index
+    # Search by blind index (use first() to handle duplicates)
     result = await db.execute(
         select(NationalIdRecord).where(NationalIdRecord.blind_index == search_index)
     )
-    record = result.scalar_one_or_none()
+    record = result.scalars().first()
 
     if record:
         return SearchResponse(
