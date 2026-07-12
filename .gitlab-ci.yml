@@ -179,7 +179,7 @@ deploy:api:staging:
     # - ssh $EC2_USER@$EC2_HOST "cd /opt/uppass && docker compose -f docker/compose.production.yml pull && docker compose -f docker/compose.production.yml up -d"
   environment:
     name: staging
-    url: https://api-staging.uppass.example.com
+    url: https://api-staging.securebridge.example.com
   rules:
     - if: $CI_COMMIT_BRANCH == "dev"
       when: manual
@@ -198,7 +198,7 @@ deploy:api:production:
     # - ssh $EC2_USER_PROD@$EC2_HOST_PROD "cd /opt/uppass && docker compose -f docker/compose.production.yml pull && docker compose -f docker/compose.production.yml up -d"
   environment:
     name: production
-    url: https://api.uppass.example.com
+    url: https://api.securebridge.example.com
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
       when: manual

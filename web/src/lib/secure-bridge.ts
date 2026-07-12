@@ -1,5 +1,5 @@
 /**
- * UpPass Secure Bridge - E2E Encryption Library
+ * Secure Bridge - E2E Encryption Library
  * Implements hybrid encryption (RSA + AES-256-GCM) for secure PII transmission
  */
 

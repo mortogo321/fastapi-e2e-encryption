@@ -28,10 +28,10 @@ def custom_openapi(app: FastAPI) -> Callable[[], dict[str, Any]]:
             return app.openapi_schema
 
         openapi_schema = get_openapi(
-            title="UpPass Verification Service",
+            title="Secure Verification Service",
             version="1.0.0",
             description="""
-## UpPass Secure Bridge API
+## Secure Bridge API
 
 End-to-End encrypted PII verification service with hybrid encryption.
 
@@ -50,8 +50,8 @@ End-to-End encrypted PII verification service with hybrid encryption.
         )
 
         openapi_schema["info"]["contact"] = {
-            "name": "UpPass Team",
-            "email": "security@uppass.example.com",
+            "name": "Secure Bridge Team",
+            "email": "security@securebridge.example.com",
         }
 
         openapi_schema["info"]["license"] = {
@@ -68,7 +68,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
 
     app = FastAPI(
-        title="UpPass Verification Service",
+        title="Secure Verification Service",
         description="Secure E2E encrypted PII verification service",
         version="1.0.0",
         lifespan=lifespan,

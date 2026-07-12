@@ -10,7 +10,7 @@ class Settings(BaseSettings):
         extra="ignore",  # Ignore extra env vars like POSTGRES_USER
     )
 
-    app_name: str = "UpPass Verification Service"
+    app_name: str = "Secure Verification Service"
     debug: bool = False
 
     # API Key authentication

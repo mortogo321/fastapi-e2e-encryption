@@ -17,7 +17,7 @@ services:
       - /app/__pycache__
     command: sh -c "./entrypoint.sh"
     networks:
-      - uppass-network
+      - app-network
 
   web:
     build:
@@ -34,7 +34,7 @@ services:
       - /app/dist
     command: sh -c "./entrypoint.sh"
     networks:
-      - uppass-network
+      - app-network
 
   db:
     image: postgres:17-alpine
@@ -50,11 +50,11 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - uppass-network
+      - app-network
 
 volumes:
   postgres_data:
 
 networks:
-  uppass-network:
+  app-network:
     driver: bridge

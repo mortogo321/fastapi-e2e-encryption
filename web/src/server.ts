@@ -20,7 +20,7 @@ app.get("/", (c) => {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UpPass Secure Bridge</title>
+  <title>Secure Bridge</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
   <style>
     :root {
@@ -317,7 +317,7 @@ app.get("/", (c) => {
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
         </svg>
       </div>
-      <h1>UpPass Secure Bridge</h1>
+      <h1>Secure Bridge</h1>
       <p class="subtitle">End-to-End Encrypted PII Transmission</p>
       <div class="security-badge">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -447,7 +447,7 @@ app.get("/", (c) => {
     </div>
 
     <footer class="footer">
-      <p>Secured by <strong>UpPass Secure Bridge</strong></p>
+      <p>Secured by <strong>Secure Bridge</strong></p>
       <p style="margin-top:0.5rem;">Zero-knowledge encryption • Data never exposed in transit</p>
     </footer>
   </div>
@@ -692,12 +692,12 @@ app.get("/", (c) => {
 
 // Health check
 app.get("/health", (c) => {
-  return c.json({ status: "healthy", service: "uppass-web" });
+  return c.json({ status: "healthy", service: "secure-bridge-web" });
 });
 
 const port = Number.parseInt(process.env.PORT || "3000");
 
-console.log(`🚀 UpPass Web running at http://localhost:${port}`);
+console.log(`🚀 Secure Bridge Web running at http://localhost:${port}`);
 
 export default {
   port,

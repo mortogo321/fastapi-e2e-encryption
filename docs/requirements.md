@@ -1,13 +1,13 @@
-UpPass Assignment: Secure Bridge Library & Python Backend
+Secure Bridge Assignment: Secure Bridge Library & Python Backend
 Role: Senior Backend Developer
 Tech Stack: TypeScript (Frontend), Python (Backend)
 Context
-At UpPass, trust is our currency. We are building a developer-friendly tool that allows our client's frontend applications to send sensitive Personally Identifiable Information (PII) to our servers securely. We require End-to-End (E2E) Encryption to ensure data is never exposed in transit, even to our internal load balancers.
+At Secure Bridge, trust is our currency. We are building a developer-friendly tool that allows our client's frontend applications to send sensitive Personally Identifiable Information (PII) to our servers securely. We require End-to-End (E2E) Encryption to ensure data is never exposed in transit, even to our internal load balancers.
 Objective
 Develop a Client-side TypeScript Library to handle E2E encryption.
 Develop a Python Backend to receive, decrypt, and securely store data (with search capabilities).
 Architectural Design: Propose solutions for Key Lifecycle Management and Incident Response.
-Part 1: "UpPass Secure Bridge" (TypeScript Library)
+Part 1: "Secure Bridge Secure Bridge" (TypeScript Library)
 Requirement: Create a standalone TypeScript library (e.g., a class or module) that abstracts away the complexity of cryptography.
 Core Logic (Hybrid Encryption):
 The library must accept a Public Key (RSA/ECC) upon initialization.

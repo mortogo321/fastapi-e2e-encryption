@@ -70,4 +70,4 @@ class HealthResponse(BaseModel):
     """Health check response."""
 
     status: str = "healthy"
-    service: str = "uppass-api"
+    service: str = "secure-bridge-api"

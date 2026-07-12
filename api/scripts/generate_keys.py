@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate RSA key pair and HMAC secret for UpPass encryption."""
+"""Generate RSA key pair and HMAC secret for secure encryption."""
 
 import base64
 import secrets
