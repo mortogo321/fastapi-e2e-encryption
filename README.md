@@ -1,6 +1,6 @@
-# UpPass Secure Bridge
+# FastAPI E2E Encryption Bridge
 
-End-to-End encrypted PII transmission system with hybrid encryption (RSA + AES-256-GCM).
+End-to-end encrypted PII transmission system with hybrid encryption (RSA + AES-256-GCM).
 
 ## Architecture
 
