@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+jobs:
+  lint-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install --no-cache-dir ruff mypy -r api/requirements.txt
+      - run: ruff check api/src/
+      - run: ruff format --check api/src/
+      - run: mypy api/src/
+
+  lint-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+      - run: bun install --frozen-lockfile
+        working-directory: web
+      - run: bun run typecheck
+        working-directory: web
+      - run: bun run check
+        working-directory: web
+
+  test-api:
+    runs-on: ubuntu-latest
+    needs: lint-api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install --no-cache-dir -r api/requirements.txt
+      - run: pytest tests/ -v --tb=short
+        working-directory: api
+
+  test-web:
+    runs-on: ubuntu-latest
+    needs: lint-web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+      - run: bun install --frozen-lockfile
+        working-directory: web
+      - run: bun test
+        working-directory: web
+
+  build-api:
+    runs-on: ubuntu-latest
+    needs: [test-api]
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build ./api
+
+  build-web:
+    runs-on: ubuntu-latest
+    needs: [test-web]
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build ./web

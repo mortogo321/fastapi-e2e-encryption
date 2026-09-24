@@ -1,5 +1,10 @@
 # FastAPI E2E Encryption Bridge
 
+![CI](https://github.com/mortogo321/fastapi-e2e-encryption/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/python-3.13-blue)
+![Bun](https://img.shields.io/badge/bun-1.4.2-black)
+![License](https://img.shields.io/badge/license-MIT-green)
+
 End-to-end encrypted PII transmission system with hybrid encryption (RSA + AES-256-GCM).
 
 ## Architecture
@@ -129,3 +134,7 @@ lint  →  test  →  build  →  deploy
 - **Key Versioning**: Zero-downtime rotation
 - **API Key Auth**: X-API-Key header required
 - **Non-root containers**: Hardened Docker images
+
+## License
+
+MIT — see [LICENSE](LICENSE).

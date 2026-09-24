@@ -1,12 +1,12 @@
 # ============================================
 # Stage 1: Builder
 # ============================================
-FROM oven/bun:1 AS builder
+FROM oven/bun:1.4.2 AS builder
 
 WORKDIR /app
 
 # Copy package files
-COPY package.json bun.lockb* ./
+COPY package.json bun.lock ./
 
 # Install dependencies
 RUN bun install --frozen-lockfile
@@ -21,7 +21,7 @@ RUN bun build src/server.ts --outdir dist --target bun
 # ============================================
 # Stage 2: Production
 # ============================================
-FROM oven/bun:1-slim AS production
+FROM oven/bun:1.4.2-slim AS production
 
 WORKDIR /app
 

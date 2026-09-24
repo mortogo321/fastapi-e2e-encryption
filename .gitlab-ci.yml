@@ -15,7 +15,7 @@ variables:
 # ============================================
 lint:api:
   stage: lint
-  image: python:3.12-slim
+  image: python:3.13-slim
   before_script:
     - cd api
     - pip install --no-cache-dir ruff mypy
@@ -33,7 +33,7 @@ lint:api:
 
 lint:web:
   stage: lint
-  image: oven/bun:1
+  image: oven/bun:1.4.2
   before_script:
     - cd web
     - bun install
@@ -51,7 +51,7 @@ lint:web:
 # ============================================
 test:api:
   stage: test
-  image: python:3.12-slim
+  image: python:3.13-slim
   needs:
     - job: lint:api
       optional: true
@@ -67,7 +67,7 @@ test:api:
 
 test:web:
   stage: test
-  image: oven/bun:1
+  image: oven/bun:1.4.2
   needs:
     - job: lint:web
       optional: true
@@ -85,9 +85,9 @@ test:web:
 # ============================================
 .docker-build:
   stage: build
-  image: docker:24
+  image: docker:28
   services:
-    - docker:24-dind
+    - docker:28-dind
   before_script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
 

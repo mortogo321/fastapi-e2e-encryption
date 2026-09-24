@@ -565,10 +565,10 @@ app.get("/", (c) => {
       // Checksum validation (Thai National ID)
       let sum = 0;
       for (let i = 0; i < 12; i++) {
-        sum += parseInt(id[i]) * (13 - i);
+        sum += parseInt(id[i], 10) * (13 - i);
       }
       const checkDigit = (11 - (sum % 11)) % 10;
-      if (parseInt(id[12]) !== checkDigit) {
+      if (parseInt(id[12], 10) !== checkDigit) {
         return { valid: false, error: "Invalid National ID checksum" };
       }
       return { valid: true };
@@ -695,7 +695,7 @@ app.get("/health", (c) => {
   return c.json({ status: "healthy", service: "secure-bridge-web" });
 });
 
-const port = Number.parseInt(process.env.PORT || "3000");
+const port = Number.parseInt(process.env.PORT || "3000", 10);
 
 console.log(`🚀 Secure Bridge Web running at http://localhost:${port}`);
 
