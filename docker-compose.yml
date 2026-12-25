@@ -6,7 +6,7 @@ services:
     build: web
     environment:
       API_URL: http://api:8000
-      API_KEY: ${API_KEY:?run "make up", which creates .env}
+      API_KEY: ${API_KEY:?run make up, which creates .env}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
@@ -18,14 +18,14 @@ services:
     build: api
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      API_KEY: ${API_KEY:?run "make up", which creates .env}
-      PRIVATE_KEYS: ${PRIVATE_KEYS:?run "make up", which creates .env}
-      DATA_KEYS: ${DATA_KEYS:?run "make up", which creates .env}
+      API_KEY: ${API_KEY:?run make up, which creates .env}
+      PRIVATE_KEYS: ${PRIVATE_KEYS:?run make up, which creates .env}
+      DATA_KEYS: ${DATA_KEYS:?run make up, which creates .env}
       POSTGRES_HOST: ${POSTGRES_HOST:-db}
       POSTGRES_PORT: 5432
       POSTGRES_DB: ${POSTGRES_DB:-encryption}
       POSTGRES_USER: ${POSTGRES_USER:-encryption}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run "make up", which creates .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make up, which creates .env}
     depends_on:
       db:
         condition: service_healthy
@@ -36,7 +36,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-encryption}
       POSTGRES_USER: ${POSTGRES_USER:-encryption}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run "make up", which creates .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make up, which creates .env}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
