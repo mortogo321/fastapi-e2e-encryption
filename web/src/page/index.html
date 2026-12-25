@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FastAPI E2E Encryption</title>
+    <link rel="icon" href="./icon.svg" />
+    <link rel="stylesheet" href="./page.css" />
+    <script type="module" src="./page.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Encrypted in your browser</h1>
+      <p>
+        The ID is encrypted before it leaves this page. Only the API can decrypt it, and the
+        database never sees it.
+      </p>
+      <form>
+        <label for="national-id">Thai national ID</label>
+        <input id="national-id" required maxlength="30" autocomplete="off" spellcheck="false" />
+        <small>For a test, use 1-2345-67890-12-1.</small>
+        <div class="buttons">
+          <button type="submit" value="save">Save</button>
+          <button type="submit" value="search">Search</button>
+        </div>
+      </form>
+      <output for="national-id"></output>
+      <details hidden>
+        <summary>What left your browser</summary>
+        <pre></pre>
+      </details>
+    </main>
+  </body>
+</html>

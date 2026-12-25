@@ -1,44 +1,44 @@
 [project]
-name = "secure-bridge-api"
-version = "1.0.0"
-description = "Secure Verification Service - E2E encrypted PII storage"
-requires-python = ">=3.12"
+name = "fastapi-e2e-encryption-api"
+version = "2.0.0"
+description = "Decrypts what the browser encrypts, and keeps it encrypted and searchable in PostgreSQL"
+license = "MIT"
+requires-python = "==3.15.*"
 dependencies = [
-    "fastapi==0.141.1",
-    "uvicorn[standard]==0.53.0",
-    "pydantic==2.13.5",
-    "pydantic-settings==2.15.0",
-    "cryptography==50.0.1",
-    "sqlalchemy==2.0.54",
-    "asyncpg==0.31.0",
-    "python-multipart==0.0.32",
+  "asyncpg>=0.32.0",
+  "cryptography>=51.0.1",
+  "fastapi>=0.168.5",
+  "pydantic-settings>=2.16.4",
+  "sqlalchemy[asyncio]>=2.1.10",
+  "uvicorn>=0.58.0",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
-    "pytest==9.1.1",
-    "pytest-asyncio==1.4.0",
-    "httpx==0.28.1",
-    "ruff==0.15.5",
-    "mypy==1.19.1",
+  "httpx2>=2.18.2",
+  "mypy>=2.5.0",
+  "pytest>=9.2.0",
+  "ruff>=0.17.8",
 ]
 
-[project.scripts]
-lint = "ruff check src/"
-format = "ruff format src/"
-typecheck = "mypy src/"
+[tool.uv]
+package = false
 
 [tool.ruff]
-target-version = "py312"
-line-length = 88
+line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM"]
+select = ["E", "F", "I", "N", "W", "UP", "B", "SIM", "ASYNC", "S", "A", "RUF"]
 
-[tool.pytest.ini_options]
-asyncio_mode = "auto"
-testpaths = ["tests"]
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+# Sets environment variables before it imports the app
+"tests/conftest.py" = ["E402"]
 
 [tool.mypy]
-python_version = "3.12"
 strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

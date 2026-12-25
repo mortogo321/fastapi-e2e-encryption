@@ -1,27 +1,30 @@
 {
-  "name": "secure-bridge-web",
-  "version": "1.0.0",
+  "name": "fastapi-e2e-encryption-web",
+  "version": "2.0.0",
+  "description": "The page that encrypts in the browser, and the way from there to the API",
+  "license": "MIT",
+  "private": true,
+  "packageManager": "bun@1.5.0",
   "type": "module",
   "scripts": {
-    "dev": "bun run --hot src/server.ts",
-    "build": "bun build src/server.ts --outdir dist --target bun",
-    "start": "bun run dist/server.js",
-    "test": "bun test",
+    "dev": "bun run --parallel 'dev:*'",
+    "dev:page": "bun run build --watch",
+    "dev:server": "bun --watch src/server.ts",
+    "build": "bun build src/page/index.html --outdir dist --minify",
+    "lint": "biome ci --error-on-warnings",
+    "fix": "biome check --write",
     "typecheck": "tsc --noEmit",
-    "lint": "biome lint src/",
-    "lint:fix": "biome lint --write src/",
-    "format": "biome format src/",
-    "format:fix": "biome format --write src/",
-    "check": "biome check src/",
-    "check:fix": "biome check --write src/",
-    "quality": "bun run typecheck && bun run check"
+    "test": "bun test tests",
+    "smoke": "bun tests/smoke.ts"
   },
   "dependencies": {
-    "hono": "^4.13.9"
+    "@hono/bun": "1.0.2",
+    "hono": "5.0.3"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.14",
-    "@types/bun": "^1.4.2",
-    "typescript": "^5.9.3"
+    "@biomejs/biome": "2.6.11",
+    "@types/bun": "1.4.5",
+    "happy-dom": "21.0.4",
+    "typescript": "7.1.2"
   }
 }
