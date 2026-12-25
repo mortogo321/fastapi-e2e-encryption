@@ -2,73 +2,105 @@ name: CI
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
   pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  lint-api:
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - run: pip install --no-cache-dir ruff mypy -r api/requirements.txt
-      - run: ruff check api/src/
-      - run: ruff format --check api/src/
-      - run: mypy api/src/
 
-  lint-web:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: "1.4.2"
-      - run: bun install --frozen-lockfile
-        working-directory: web
-      - run: bun run typecheck
-        working-directory: web
-      - run: bun run check
-        working-directory: web
+          bun-version-file: web/package.json
 
-  test-api:
+      - name: Install the dependencies
+        run: make setup
+
+      - name: Check Ruff, Biome, formatting and types
+        run: make lint
+
+  test:
+    name: Test
     runs-on: ubuntu-latest
-    needs: lint-api
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - run: pip install --no-cache-dir -r api/requirements.txt
-      - run: pytest tests/ -v --tb=short
-        working-directory: api
 
-  test-web:
-    runs-on: ubuntu-latest
-    needs: lint-web
-    steps:
-      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: "1.4.2"
-      - run: bun install --frozen-lockfile
-        working-directory: web
-      - run: bun test
-        working-directory: web
+          bun-version-file: web/package.json
 
-  build-api:
+      - name: Install the dependencies
+        run: make setup
+
+      - name: Start PostgreSQL, and run the tests
+        run: make test
+
+  build:
+    name: Build and start
     runs-on: ubuntu-latest
-    needs: [test-api]
-    if: github.ref == 'refs/heads/main'
+    needs: [lint, test]
     steps:
       - uses: actions/checkout@v7
-      - run: docker build ./api
 
-  build-web:
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: web/package.json
+
+      # Waits for the health checks, so an image that builds but cannot start fails here
+      - name: Build the images and start everything
+        run: make up
+
+      - name: Save an ID like the page, and find it
+        run: make smoke
+
+      - name: Change the data key like in the README, and find the ID again
+        run: |
+          old_key=$(sed -n 's/^DATA_KEYS=//p' .env)
+          new_key=$(openssl rand -hex 32)
+          sed -i "s/^DATA_KEYS=.*/DATA_KEYS=$new_key,$old_key/" .env
+          make up rotate
+          sed -i "s/^DATA_KEYS=.*/DATA_KEYS=$new_key/" .env
+          make up
+          cd web && bun run smoke --saved
+
+      - name: Show the logs
+        if: failure()
+        run: docker compose logs
+
+  deploy:
+    name: Deploy (placeholder)
     runs-on: ubuntu-latest
-    needs: [test-web]
-    if: github.ref == 'refs/heads/main'
+    needs: [build]
+    if: github.event_name == 'push'
+    # The variables and secrets of the GitHub repository. A variable that is not set is empty here,
+    # and docker-compose.yml then uses its default. The secrets have no default, so a real
+    # deployment needs all of them. "missing" is only for this placeholder.
+    env:
+      LOG_LEVEL: ${{ vars.LOG_LEVEL }}
+      API_KEY: ${{ secrets.API_KEY || 'missing' }}
+      PRIVATE_KEYS: ${{ secrets.PRIVATE_KEYS || 'missing' }}
+      DATA_KEYS: ${{ secrets.DATA_KEYS || 'missing' }}
+      POSTGRES_HOST: ${{ vars.POSTGRES_HOST }}
+      POSTGRES_DB: ${{ vars.POSTGRES_DB }}
+      POSTGRES_USER: ${{ vars.POSTGRES_USER }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD || 'missing' }}
     steps:
       - uses: actions/checkout@v7
-      - run: docker build ./web
+
+      # Without --quiet, this prints the secrets with each $ doubled, and GitHub does not hide those
+      - name: Check docker-compose.yml with the settings of a deployment
+        run: docker compose config --quiet
+
+      - name: Mark where a deployment would run
+        run: echo "No infrastructure is attached to this repository, so there is nothing to deploy."
